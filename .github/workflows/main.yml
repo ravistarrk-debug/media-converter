@@ -19,22 +19,32 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew || true
+      - name: Check project layout
+        run: |
+          ls -la
+          ls -la app || true
 
       - name: Assemble Debug APK
+        id: build_apk
         run: |
+          set -o pipefail
           if [ -f "./gradlew" ]; then
-            ./gradlew assembleDebug --stacktrace
+            chmod +x ./gradlew
+            ./gradlew assembleDebug --console=plain --stacktrace 2>&1 | tee build.log
           else
-            gradle assembleDebug --stacktrace
+            echo "gradlew missing at repo root; trying system gradle"
+            gradle assembleDebug --console=plain --stacktrace 2>&1 | tee build.log
           fi
 
+      - name: Show failure lines
+        if: failure()
+        run: |
+          grep -n -E "FAILURE:|Caused by:|Could not|Plugin .* was not found|SDK location not found|error:" build.log | head -n 40 || true
+
       - name: Upload APK artifact
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: media-studio-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: "**/outputs/apk/**/*.apk"
+          if-no-files-found: error
