@@ -19,27 +19,22 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Check project layout
+      - name: Inspect Gradle files
         run: |
           ls -la
-          ls -la app || true
+          ls -la gradle/wrapper || true
+          cat gradle/wrapper/gradle-wrapper.properties || true
 
       - name: Assemble Debug APK
-        id: build_apk
         run: |
           set -o pipefail
-          if [ -f "./gradlew" ]; then
-            chmod +x ./gradlew
-            ./gradlew assembleDebug --console=plain --stacktrace 2>&1 | tee build.log
-          else
-            echo "gradlew missing at repo root; trying system gradle"
-            gradle assembleDebug --console=plain --stacktrace 2>&1 | tee build.log
-          fi
+          chmod +x ./gradlew || true
+          ./gradlew assembleDebug --console=plain --stacktrace 2>&1 | tee build.log
 
-      - name: Show failure lines
+      - name: Show root cause
         if: failure()
         run: |
-          grep -n -E "FAILURE:|Caused by:|Could not|Plugin .* was not found|SDK location not found|error:" build.log | head -n 40 || true
+          grep -i -C 6 "FAILURE:\|Caused by:\|Could not\|Unsupported\|Plugin\|SDK\|Gradle" build.log | head -n 80 || tail -n 80 build.log
 
       - name: Upload APK artifact
         if: success()
