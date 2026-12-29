@@ -1,0 +1,1967 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Media Studio — Local Audio &amp; Video Toolkit</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            oled: {
+              bg: '#000000',
+              surface: '#0A0A0D',
+              card: '#111116',
+              border: '#22222C',
+              hover: '#1A1A22',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0A0A0D; }
+    ::-webkit-scrollbar-thumb { background: #272733; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3B3B4D; }
+
+    input[type="range"].studio-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #22222C;
+      height: 6px;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"].studio-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #10B981;
+      border: 2px solid #000000;
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.4);
+      cursor: pointer;
+    }
+    input[type="range"].studio-slider.amber-slider::-webkit-slider-thumb {
+      background: #F59E0B;
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.4);
+    }
+    input[type="range"].studio-slider.purple-slider::-webkit-slider-thumb {
+      background: #A855F7;
+      box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.4);
+    }
+    input[type="range"].studio-slider::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #10B981;
+      border: 2px solid #000000;
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.4);
+      cursor: pointer;
+    }
+    .no-select {
+      -webkit-user-select: none;
+      user-select: none;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="bg-oled-bg text-zinc-100 font-sans min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200 flex flex-col">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-oled-bg/90 backdrop-blur-xl border-b border-oled-border">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+          <svg class="w-5 h-5 text-black" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-none">Media Studio</h1>
+          <p class="text-[11px] text-zinc-400 mt-0.5 hidden sm:block">100% Local Audio &amp; Video Toolkit</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-xs font-medium">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span>Local • Zero uploads</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- Segmented Tab Navigation -->
+    <nav aria-label="Studio Tools" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1.5 rounded-2xl bg-oled-card border border-oled-border mb-6 sm:mb-8">
+      <button type="button" id="tab-trim" data-tab="trim" class="tab-btn flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 py-2.5 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 bg-zinc-800/90 text-white shadow-sm">
+        <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z" />
+        </svg>
+        <span class="truncate">Trim Audio</span>
+      </button>
+
+      <button type="button" id="tab-extract" data-tab="extract" class="tab-btn flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 py-2.5 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 text-zinc-400 hover:text-zinc-200 hover:bg-oled-hover">
+        <svg class="w-4 h-4 text-blue-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+        </svg>
+        <span class="truncate">Video to Audio</span>
+      </button>
+
+      <button type="button" id="tab-quality" data-tab="quality" class="tab-btn flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 py-2.5 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 text-zinc-400 hover:text-zinc-200 hover:bg-oled-hover">
+        <svg class="w-4 h-4 text-purple-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+        </svg>
+        <span class="truncate">Video Quality</span>
+      </button>
+
+      <button type="button" id="tab-merge" data-tab="merge" class="tab-btn flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 py-2.5 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 text-zinc-400 hover:text-zinc-200 hover:bg-oled-hover">
+        <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10m4-3v6m-3-3h6" />
+        </svg>
+        <span class="truncate">Merge Audio</span>
+      </button>
+    </nav>
+
+    <!-- ================================================================ -->
+    <!-- TOOL 1: TRIM AUDIO                                               -->
+    <!-- ================================================================ -->
+    <section id="panel-trim" class="tool-panel space-y-5">
+      <div id="trim-dropzone" class="relative group cursor-pointer rounded-2xl border-2 border-dashed border-oled-border hover:border-emerald-500/60 bg-oled-card transition-all duration-200 p-8 sm:p-10 text-center">
+        <input id="trim-file-input" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac,.flac,.webm" class="hidden" />
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mb-4 group-hover:scale-105 transition-transform">
+          <svg class="w-7 h-7 text-emerald-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+          </svg>
+        </div>
+        <h2 class="text-base sm:text-lg font-semibold text-white">Drop an audio file here</h2>
+        <p class="text-sm text-zinc-400 mt-1">Supports MP3, WAV, M4A, OGG, AAC, FLAC</p>
+        <button type="button" class="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-sm transition-colors">
+          Choose Audio File
+        </button>
+      </div>
+
+      <div id="trim-status" class="hidden rounded-xl px-4 py-3 text-sm font-medium border"></div>
+
+      <div id="trim-workspace" class="hidden space-y-5">
+        <div class="rounded-2xl bg-oled-card border border-oled-border p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <p id="trim-filename" class="text-sm font-semibold text-white truncate">audio.mp3</p>
+              <p id="trim-meta" class="text-xs text-zinc-400 font-mono mt-0.5">00:00:00.000 • 0 B • 44100 Hz</p>
+            </div>
+          </div>
+          <button type="button" id="trim-clear-btn" class="px-3.5 py-2 rounded-xl bg-oled-hover hover:bg-zinc-800 border border-oled-border text-xs font-medium text-zinc-300 transition-colors">
+            Change File
+          </button>
+        </div>
+
+        <div class="rounded-2xl bg-oled-card border border-oled-border p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between text-xs text-zinc-400 gap-2">
+            <span>Drag handles on waveform or edit times</span>
+            <span id="trim-selection-duration" class="font-mono text-emerald-400 font-medium shrink-0">Selection: 00:00:00.000</span>
+          </div>
+
+          <div id="waveform-container" class="relative w-full h-40 sm:h-48 rounded-xl bg-oled-surface border border-oled-border overflow-hidden no-select cursor-crosshair">
+            <canvas id="trim-waveform" class="w-full h-full block"></canvas>
+            <!-- Start Handle -->
+            <div id="handle-start" class="absolute top-0 bottom-0 w-5 -ml-2.5 z-20 cursor-ew-resize flex items-center justify-center" style="left: 0%;">
+              <div class="w-1 h-full bg-emerald-400 shadow-[0_0_10px_rgba(16,185,129,0.9)]"></div>
+              <div class="absolute top-2 w-4 h-7 rounded-md bg-emerald-400 border border-black shadow-md flex items-center justify-center">
+                <div class="w-0.5 h-3.5 bg-black/50 rounded-full"></div>
+              </div>
+            </div>
+            <!-- End Handle -->
+            <div id="handle-end" class="absolute top-0 bottom-0 w-5 -ml-2.5 z-20 cursor-ew-resize flex items-center justify-center" style="left: 100%;">
+              <div class="w-1 h-full bg-emerald-400 shadow-[0_0_10px_rgba(16,185,129,0.9)]"></div>
+              <div class="absolute top-2 w-4 h-7 rounded-md bg-emerald-400 border border-black shadow-md flex items-center justify-center">
+                <div class="w-0.5 h-3.5 bg-black/50 rounded-full"></div>
+              </div>
+            </div>
+            <!-- Playhead -->
+            <div id="trim-playhead" class="hidden absolute top-0 bottom-0 w-0.5 bg-white shadow-[0_0_8px_rgba(255,255,255,0.9)] z-10 pointer-events-none" style="left: 0%;"></div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+            <div class="space-y-1.5">
+              <label for="trim-start-input" class="text-xs font-medium text-zinc-400 flex justify-between">
+                <span>Start Time</span>
+                <span class="font-mono text-zinc-500">HH:MM:SS.ms</span>
+              </label>
+              <input id="trim-start-input" type="text" value="00:00:00.000" class="w-full px-3.5 py-2.5 rounded-xl bg-oled-surface border border-oled-border focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none font-mono text-sm text-white transition-colors" />
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="trim-end-input" class="text-xs font-medium text-zinc-400 flex justify-between">
+                <span>End Time</span>
+                <span class="font-mono text-zinc-500">HH:MM:SS.ms</span>
+              </label>
+              <input id="trim-end-input" type="text" value="00:00:00.000" class="w-full px-3.5 py-2.5 rounded-xl bg-oled-surface border border-oled-border focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none font-mono text-sm text-white transition-colors" />
+            </div>
+          </div>
+
+          <!-- Inline Preview Player -->
+          <div id="trim-preview-wrap" class="hidden space-y-2 pt-2 border-t border-oled-border">
+            <p class="text-xs font-medium text-zinc-400">Trimmed Selection Preview</p>
+            <audio id="trim-audio-player" controls class="w-full rounded-xl bg-oled-surface"></audio>
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="trim-output-name" class="text-xs font-medium text-zinc-400 flex justify-between">
+              <span>Output File Name</span>
+              <span class="font-mono text-zinc-500">Optional</span>
+            </label>
+            <div class="flex items-center rounded-xl bg-oled-surface border border-oled-border focus-within:border-emerald-500 focus-within:ring-1 focus-within:ring-emerald-500 transition-colors overflow-hidden">
+              <input id="trim-output-name" type="text" placeholder="trimmed-audio" class="flex-1 min-w-0 px-3.5 py-2.5 bg-transparent outline-none text-sm text-white placeholder-zinc-500" />
+              <span class="px-3.5 py-2.5 bg-oled-hover border-l border-oled-border font-mono text-xs text-emerald-400 select-none">.wav</span>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-3 pt-2">
+            <button type="button" id="trim-preview-btn" class="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-oled-border text-white font-semibold text-sm transition-colors">
+              <svg class="w-4 h-4 text-emerald-400" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg>
+              <span>Preview Selection</span>
+            </button>
+
+            <button type="button" id="trim-export-btn" class="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-sm shadow-lg shadow-emerald-500/20 transition-all">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span>Download Trimmed WAV</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TOOL 2: VIDEO TO AUDIO                                           -->
+    <!-- ================================================================ -->
+    <section id="panel-extract" class="tool-panel hidden space-y-5">
+      <div id="extract-dropzone" class="relative group cursor-pointer rounded-2xl border-2 border-dashed border-oled-border hover:border-blue-500/60 bg-oled-card transition-all duration-200 p-8 sm:p-10 text-center">
+        <input id="extract-file-input" type="file" accept="video/*,.mp4,.webm,.mov,.mkv,.avi" class="hidden" />
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center mb-4 group-hover:scale-105 transition-transform">
+          <svg class="w-7 h-7 text-blue-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <h2 class="text-base sm:text-lg font-semibold text-white">Drop a video file to extract audio</h2>
+        <p class="text-sm text-zinc-400 mt-1">Supports MP4, WebM, MOV, MKV (browser codec dependent)</p>
+        <button type="button" class="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-500 hover:bg-blue-400 text-black font-semibold text-sm transition-colors">
+          Choose Video File
+        </button>
+      </div>
+
+      <div id="extract-status" class="hidden rounded-xl px-4 py-3 text-sm font-medium border"></div>
+
+      <div id="extract-workspace" class="hidden space-y-5">
+        <div class="rounded-2xl bg-oled-card border border-oled-border p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z" />
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <p id="extract-filename" class="text-sm font-semibold text-white truncate">video.mp4</p>
+              <p id="extract-meta" class="text-xs text-zinc-400 font-mono mt-0.5">00:00:00.000 • 0 B</p>
+            </div>
+          </div>
+          <button type="button" id="extract-clear-btn" class="px-3.5 py-2 rounded-xl bg-oled-hover hover:bg-zinc-800 border border-oled-border text-xs font-medium text-zinc-300 transition-colors">
+            Change File
+          </button>
+        </div>
+
+        <div id="extract-progress-wrap" class="hidden rounded-2xl bg-oled-card border border-oled-border p-5 space-y-3">
+          <div class="flex items-center justify-between text-sm">
+            <span class="text-zinc-200 font-medium">Decoding audio track locally...</span>
+            <span class="font-mono text-blue-400">Working</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-oled-surface overflow-hidden">
+            <div class="h-full bg-blue-500 rounded-full animate-pulse w-full"></div>
+          </div>
+        </div>
+
+        <div id="extract-result-card" class="hidden rounded-2xl bg-oled-card border border-oled-border p-4 sm:p-5 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-semibold text-white">Extracted Audio Ready</h3>
+              <p id="extract-size-info" class="text-xs text-zinc-400 font-mono mt-0.5">Lossless WAV • 0 B</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-blue-500/15 border border-blue-500/30 text-blue-300 text-xs font-medium">PCM 16-bit WAV</span>
+          </div>
+
+          <audio id="extract-audio-player" controls class="w-full rounded-xl bg-oled-surface"></audio>
+
+          <div class="border-t border-oled-border pt-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Optional Trim Before Download</span>
+              <button type="button" id="extract-reset-trim" class="text-xs text-blue-400 hover:text-blue-300 font-medium">Reset to Full</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="space-y-1.5">
+                <label for="extract-start-input" class="text-xs font-medium text-zinc-400">Start Time (HH:MM:SS.ms)</label>
+                <input id="extract-start-input" type="text" value="00:00:00.000" class="w-full px-3.5 py-2.5 rounded-xl bg-oled-surface border border-oled-border focus:border-blue-500 outline-none font-mono text-sm text-white" />
+              </div>
+              <div class="space-y-1.5">
+                <label for="extract-end-input" class="text-xs font-medium text-zinc-400">End Time (HH:MM:SS.ms)</label>
+                <input id="extract-end-input" type="text" value="00:00:00.000" class="w-full px-3.5 py-2.5 rounded-xl bg-oled-surface border border-oled-border focus:border-blue-500 outline-none font-mono text-sm text-white" />
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="extract-output-name" class="text-xs font-medium text-zinc-400 flex justify-between">
+              <span>Output File Name</span>
+              <span class="font-mono text-zinc-500">Optional</span>
+            </label>
+            <div class="flex items-center rounded-xl bg-oled-surface border border-oled-border focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500 transition-colors overflow-hidden">
+              <input id="extract-output-name" type="text" placeholder="extracted-audio" class="flex-1 min-w-0 px-3.5 py-2.5 bg-transparent outline-none text-sm text-white placeholder-zinc-500" />
+              <span class="px-3.5 py-2.5 bg-oled-hover border-l border-oled-border font-mono text-xs text-blue-400 select-none">.wav</span>
+            </div>
+          </div>
+
+          <button type="button" id="extract-download-btn" class="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-blue-500 hover:bg-blue-400 text-black font-semibold text-sm shadow-lg shadow-blue-500/20 transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>Download Extracted Audio (WAV)</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TOOL 3: CHANGE VIDEO QUALITY                                     -->
+    <!-- ================================================================ -->
+    <section id="panel-quality" class="tool-panel hidden space-y-5">
+      <div id="compress-dropzone" class="relative group cursor-pointer rounded-2xl border-2 border-dashed border-oled-border hover:border-purple-500/60 bg-oled-card transition-all duration-200 p-8 sm:p-10 text-center">
+        <input id="compress-file-input" type="file" accept="video/*,.mp4,.webm,.mov,.mkv" class="hidden" />
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center mb-4 group-hover:scale-105 transition-transform">
+          <svg class="w-7 h-7 text-purple-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+          </svg>
+        </div>
+        <h2 class="text-base sm:text-lg font-semibold text-white">Drop a video to resize or compress</h2>
+        <p class="text-sm text-zinc-400 mt-1">Re-encodes locally using HTML5 Canvas &amp; MediaRecorder</p>
+        <button type="button" class="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-purple-500 hover:bg-purple-400 text-black font-semibold text-sm transition-colors">
+          Choose Video File
+        </button>
+      </div>
+
+      <div id="compress-status" class="hidden rounded-xl px-4 py-3 text-sm font-medium border"></div>
+
+      <div id="compress-workspace" class="hidden space-y-5">
+        <div class="rounded-2xl bg-oled-card border border-oled-border p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <p id="compress-filename" class="text-sm font-semibold text-white truncate">video.mp4</p>
+              <p id="compress-meta" class="text-xs text-zinc-400 font-mono mt-0.5">1920×1080 • 00:00 • 0 B</p>
+            </div>
+          </div>
+          <button type="button" id="compress-clear-btn" class="px-3.5 py-2 rounded-xl bg-oled-hover hover:bg-zinc-800 border border-oled-border text-xs font-medium text-zinc-300 transition-colors">
+            Change File
+          </button>
+        </div>
+
+        <div class="rounded-2xl bg-oled-card border border-oled-border p-4 sm:p-5 space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="space-y-1.5">
+              <label for="compress-resolution" class="text-xs font-medium text-zinc-400">Target Resolution</label>
+              <select id="compress-resolution" class="w-full px-3.5 py-2.5 rounded-xl bg-oled-surface border border-oled-border focus:border-purple-500 outline-none text-sm text-white">
+                <option value="original">Original</option>
+                <option value="1080">1080p (Full HD)</option>
+                <option value="720" selected>720p (HD)</option>
+                <option value="480">480p (SD)</option>
+                <option value="360">360p (Compact)</option>
+              </select>
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="compress-preset" class="text-xs font-medium text-zinc-400">Quality Preset</label>
+              <select id="compress-preset" class="w-full px-3.5 py-2.5 rounded-xl bg-oled-surface border border-oled-border focus:border-purple-500 outline-none text-sm text-white">
+                <option value="high">High (4.5 Mbps)</option>
+                <option value="medium" selected>Medium (2.2 Mbps)</option>
+                <option value="low">Low (0.9 Mbps)</option>
+                <option value="custom">Custom Bitrate</option>
+              </select>
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="compress-fps" class="text-xs font-medium text-zinc-400">Frame Rate</label>
+              <select id="compress-fps" class="w-full px-3.5 py-2.5 rounded-xl bg-oled-surface border border-oled-border focus:border-purple-500 outline-none text-sm text-white">
+                <option value="30" selected>30 fps (Standard)</option>
+                <option value="24">24 fps (Cinema)</option>
+                <option value="60">60 fps (Smooth)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="space-y-2 pt-1">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-zinc-400 font-medium">Target Video Bitrate</span>
+              <span id="compress-bitrate-label" class="font-mono text-purple-400 font-semibold">2.2 Mbps</span>
+            </div>
+            <input id="compress-bitrate-slider" type="range" min="0.3" max="12" step="0.1" value="2.2" class="studio-slider purple-slider w-full" />
+          </div>
+
+          <p class="text-xs text-zinc-500 leading-relaxed">
+            Re-encoding runs in real time inside your browser tab. Output chooses MP4 if supported by your browser, otherwise WebM.
+          </p>
+
+          <button type="button" id="compress-start-btn" class="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-purple-500 hover:bg-purple-400 text-black font-semibold text-sm shadow-lg shadow-purple-500/20 transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            <span>Start Re-Encoding</span>
+          </button>
+        </div>
+
+        <div id="compress-progress-card" class="hidden rounded-2xl bg-oled-card border border-oled-border p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-semibold text-white">Encoding Video...</span>
+            <span id="compress-progress-pct" class="font-mono text-sm font-semibold text-purple-400">0%</span>
+          </div>
+          <div class="w-full h-3 rounded-full bg-oled-surface overflow-hidden">
+            <div id="compress-progress-bar" class="h-full bg-gradient-to-r from-purple-500 to-fuchsia-500 rounded-full transition-all duration-150" style="width: 0%;"></div>
+          </div>
+          <div class="flex items-center justify-between text-xs font-mono text-zinc-400">
+            <span id="compress-elapsed">Elapsed: 00:00</span>
+            <span id="compress-remaining">Remaining: --:--</span>
+          </div>
+          <button type="button" id="compress-cancel-btn" class="w-full py-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-300 text-sm font-medium transition-colors">
+            Cancel Encoding
+          </button>
+        </div>
+
+        <div id="compress-result-card" class="hidden rounded-2xl bg-oled-card border border-emerald-500/30 p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h3 class="text-sm font-semibold text-emerald-400">Encoding Complete</h3>
+            <span id="compress-mime-badge" class="px-2.5 py-1 rounded-full bg-oled-surface border border-oled-border text-zinc-300 text-xs font-mono">video/webm</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3 text-center">
+            <div class="rounded-xl bg-oled-surface border border-oled-border p-3">
+              <p class="text-[11px] text-zinc-400 uppercase">Original</p>
+              <p id="compress-before-size" class="font-mono text-sm font-semibold text-white mt-1">0 B</p>
+            </div>
+            <div class="rounded-xl bg-oled-surface border border-oled-border p-3">
+              <p class="text-[11px] text-zinc-400 uppercase">New Size</p>
+              <p id="compress-after-size" class="font-mono text-sm font-semibold text-emerald-400 mt-1">0 B</p>
+            </div>
+            <div class="rounded-xl bg-oled-surface border border-oled-border p-3">
+              <p class="text-[11px] text-zinc-400 uppercase">Change</p>
+              <p id="compress-savings" class="font-mono text-sm font-semibold text-purple-400 mt-1">0%</p>
+            </div>
+          </div>
+
+          <video id="compress-preview-video" controls class="w-full max-h-72 rounded-xl bg-black border border-oled-border"></video>
+
+          <div class="space-y-1.5">
+            <label for="compress-output-name" class="text-xs font-medium text-zinc-400 flex justify-between">
+              <span>Output File Name</span>
+              <span class="font-mono text-zinc-500">Optional</span>
+            </label>
+            <div class="flex items-center rounded-xl bg-oled-surface border border-oled-border focus-within:border-purple-500 focus-within:ring-1 focus-within:ring-purple-500 transition-colors overflow-hidden">
+              <input id="compress-output-name" type="text" placeholder="compressed-video" class="flex-1 min-w-0 px-3.5 py-2.5 bg-transparent outline-none text-sm text-white placeholder-zinc-500" />
+              <span id="compress-output-ext" class="px-3.5 py-2.5 bg-oled-hover border-l border-oled-border font-mono text-xs text-purple-400 select-none">.webm</span>
+            </div>
+          </div>
+
+          <button type="button" id="compress-download-btn" class="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-sm shadow-lg shadow-emerald-500/20 transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>Download Compressed Video</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TOOL 4: MERGE AUDIO                                              -->
+    <!-- ================================================================ -->
+    <section id="panel-merge" class="tool-panel hidden space-y-5">
+      <input id="mergeFileInput" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.webm" multiple class="hidden" />
+
+      <div id="merge-dropzone" class="relative group cursor-pointer rounded-2xl border-2 border-dashed border-oled-border hover:border-amber-500/60 bg-oled-card transition-all duration-200 p-8 sm:p-10 text-center">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center mb-4 group-hover:scale-105 transition-transform">
+          <svg class="w-7 h-7 text-amber-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+        </div>
+        <h2 class="text-base sm:text-lg font-semibold text-white">Select or drop multiple audio parts</h2>
+        <p class="text-sm text-zinc-400 mt-1">Select 2, 5, or more files at once — or add them one by one</p>
+        <p class="text-xs text-zinc-500 mt-1">Tip on Android: long-press the first file to enable multi-select checkboxes.</p>
+        <div class="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+          <button id="merge-choose-btn" type="button" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-semibold text-sm transition-colors">
+            Choose Audio Files
+          </button>
+          <button id="merge-dropzone-blank-btn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-oled-hover hover:bg-zinc-800 border border-oled-border text-amber-300 font-semibold text-sm transition-colors">
+            + Add Blank (1.0s)
+          </button>
+        </div>
+      </div>
+
+      <div id="merge-status" class="hidden rounded-xl px-4 py-3 text-sm font-medium border"></div>
+
+      <div id="merge-workspace" class="hidden space-y-5">
+        <div class="rounded-2xl bg-oled-card border border-oled-border p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-semibold text-white">Track &amp; Silence Queue</h3>
+              <p id="merge-track-summary" class="text-xs text-zinc-400 font-mono mt-0.5">0 items • Total: 00:00:00.000</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="merge-add-more-btn" class="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-xs font-semibold transition-colors">
+                + Add More
+              </button>
+              <button type="button" id="merge-clear-btn" class="px-3.5 py-2 rounded-xl bg-oled-hover hover:bg-zinc-800 border border-oled-border text-xs font-medium text-zinc-300 transition-colors">
+                Clear All
+              </button>
+            </div>
+          </div>
+
+          <div class="rounded-xl bg-oled-surface border border-oled-border p-3.5 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-zinc-200">Insert Blank / Silence Block</span>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" data-blank-preset="0.5" class="merge-blank-preset px-2.5 py-1 rounded-lg bg-oled-hover hover:bg-zinc-800 border border-oled-border text-[11px] font-mono text-zinc-300 transition-colors">+0.5s</button>
+                <button type="button" data-blank-preset="1" class="merge-blank-preset px-2.5 py-1 rounded-lg bg-oled-hover hover:bg-zinc-800 border border-oled-border text-[11px] font-mono text-zinc-300 transition-colors">+1s</button>
+                <button type="button" data-blank-preset="2" class="merge-blank-preset px-2.5 py-1 rounded-lg bg-oled-hover hover:bg-zinc-800 border border-oled-border text-[11px] font-mono text-zinc-300 transition-colors">+2s</button>
+                <button type="button" data-blank-preset="5" class="merge-blank-preset px-2.5 py-1 rounded-lg bg-oled-hover hover:bg-zinc-800 border border-oled-border text-[11px] font-mono text-zinc-300 transition-colors">+5s</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <div class="flex items-center gap-2 flex-1 min-w-[160px]">
+                <label for="merge-blank-seconds" class="text-xs text-zinc-400 shrink-0">Seconds</label>
+                <input id="merge-blank-seconds" type="number" min="0.5" max="300" step="0.5" value="1.0" class="w-full px-3 py-2 rounded-xl bg-oled-card border border-oled-border focus:border-amber-500 outline-none font-mono text-sm text-white" />
+              </div>
+              <button type="button" id="merge-add-blank-btn" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-amber-500/35 text-amber-300 text-xs font-semibold transition-colors">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+                <span>+ Add Blank / Silence</span>
+              </button>
+            </div>
+          </div>
+
+          <ul id="merge-track-list" class="space-y-2"></ul>
+        </div>
+
+        <div class="rounded-2xl bg-oled-card border border-oled-border p-4 sm:p-5 space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <label for="merge-gap-slider" class="text-zinc-300 font-medium">Gap Between Parts (s)</label>
+                <span id="merge-gap-label" class="font-mono text-amber-400 font-semibold">0.0 s</span>
+              </div>
+              <input id="merge-gap-slider" type="range" min="0" max="10" step="0.1" value="0" class="studio-slider amber-slider w-full" />
+              <div class="flex items-center justify-between text-[11px] text-zinc-500">
+                <span>0.0s (None)</span>
+                <span>10.0s (Pause)</span>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <label for="merge-crossfade-slider" class="text-zinc-300 font-medium">Crossfade Duration (s)</label>
+                <span id="merge-crossfade-label" class="font-mono text-amber-400 font-semibold">0.5 s</span>
+              </div>
+              <input id="merge-crossfade-slider" type="range" min="0" max="5" step="0.1" value="0.5" class="studio-slider amber-slider w-full" />
+              <div class="flex items-center justify-between text-[11px] text-zinc-500">
+                <span>0.0s (Hard)</span>
+                <span>5.0s (Blend)</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs text-zinc-400 pt-1 border-t border-oled-border/60">
+            <span>Estimated Merged Output</span>
+            <span id="merge-est-duration" class="font-mono text-amber-300 font-semibold">00:00:00.000</span>
+          </div>
+
+          <div id="merge-preview-wrap" class="hidden space-y-2 pt-2 border-t border-oled-border">
+            <p class="text-xs font-medium text-zinc-400">Merged Audio Preview</p>
+            <audio id="merge-audio-player" controls class="w-full rounded-xl bg-oled-surface"></audio>
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="merge-output-name" class="text-xs font-medium text-zinc-400 flex justify-between">
+              <span>Output File Name</span>
+              <span class="font-mono text-zinc-500">Optional</span>
+            </label>
+            <div class="flex items-center rounded-xl bg-oled-surface border border-oled-border focus-within:border-amber-500 focus-within:ring-1 focus-within:ring-amber-500 transition-colors overflow-hidden">
+              <input id="merge-output-name" type="text" placeholder="merged-audio" class="flex-1 min-w-0 px-3.5 py-2.5 bg-transparent outline-none text-sm text-white placeholder-zinc-500" />
+              <span class="px-3.5 py-2.5 bg-oled-hover border-l border-oled-border font-mono text-xs text-amber-400 select-none">.wav</span>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-3 pt-1">
+            <button type="button" id="merge-preview-btn" class="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-oled-border text-white font-semibold text-sm transition-colors">
+              <svg class="w-4 h-4 text-amber-400" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg>
+              <span>Preview Merged Audio</span>
+            </button>
+
+            <button type="button" id="merge-export-btn" class="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-semibold text-sm shadow-lg shadow-amber-500/20 transition-all">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span>Merge &amp; Download WAV</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-oled-border py-5 text-center text-xs text-zinc-500">
+    All audio &amp; video processing runs locally inside your browser using the Web Audio API, Canvas, and MediaRecorder.
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =======================================================================
+      // SHARED UTILITIES
+      // =======================================================================
+      const TAB_STORAGE_KEY = 'media_studio_active_tab';
+      const VALID_TABS = ['trim', 'extract', 'quality', 'merge'];
+
+      function formatBytes(bytes) {
+        if (!bytes || bytes <= 0) return '0 B';
+        const k = 1024;
+        const sizes = ['B', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return (bytes / Math.pow(k, i)).toFixed(i === 0 ? 0 : 2) + ' ' + sizes[i];
+      }
+
+      function formatTime(seconds) {
+        if (!isFinite(seconds) || seconds < 0) seconds = 0;
+        const h = Math.floor(seconds / 3600);
+        const m = Math.floor((seconds % 3600) / 60);
+        const s = Math.floor(seconds % 60);
+        const ms = Math.floor((seconds - Math.floor(seconds)) * 1000);
+        return [
+          String(h).padStart(2, '0'),
+          String(m).padStart(2, '0'),
+          String(s).padStart(2, '0')
+        ].join(':') + '.' + String(ms).padStart(3, '0');
+      }
+
+      function formatShortTime(seconds) {
+        if (!isFinite(seconds) || seconds < 0) return '--:--';
+        const m = Math.floor(seconds / 60);
+        const s = Math.floor(seconds % 60);
+        return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+      }
+
+      function parseTime(str) {
+        if (!str || typeof str !== 'string') return NaN;
+        const parts = str.trim().split(':');
+        if (parts.length === 3) {
+          const h = parseFloat(parts[0]);
+          const m = parseFloat(parts[1]);
+          const s = parseFloat(parts[2]);
+          return (isNaN(h) || isNaN(m) || isNaN(s)) ? NaN : h * 3600 + m * 60 + s;
+        }
+        if (parts.length === 2) {
+          const m = parseFloat(parts[0]);
+          const s = parseFloat(parts[1]);
+          return (isNaN(m) || isNaN(s)) ? NaN : m * 60 + s;
+        }
+        if (parts.length === 1) {
+          return parseFloat(parts[0]);
+        }
+        return NaN;
+      }
+
+      function stripExtension(name) {
+        if (!name) return '';
+        const idx = name.lastIndexOf('.');
+        return idx > 0 ? name.slice(0, idx) : name;
+      }
+
+      function sanitizeFileName(rawName, ext, fallback) {
+        const escapedExt = ext.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const cleaned = (rawName || '')
+          .replace(/[<>:"/\\|?*]/g, '')
+          .trim()
+          .replace(new RegExp('\\.' + escapedExt + '$', 'i'), '');
+        return cleaned || fallback;
+      }
+
+      function showStatus(elId, message, type) {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        el.className = 'rounded-xl px-4 py-3 text-sm font-medium border';
+        if (type === 'error') {
+          el.classList.add('bg-red-500/10', 'border-red-500/30', 'text-red-300');
+        } else if (type === 'success') {
+          el.classList.add('bg-emerald-500/10', 'border-emerald-500/30', 'text-emerald-300');
+        } else if (type === 'info') {
+          el.classList.add('bg-blue-500/10', 'border-blue-500/30', 'text-blue-300');
+        } else {
+          el.classList.add('bg-zinc-800/80', 'border-zinc-700', 'text-zinc-200');
+        }
+        el.textContent = message;
+      }
+
+      function hideStatus(elId) {
+        const el = document.getElementById(elId);
+        if (el) el.classList.add('hidden');
+      }
+
+      function triggerDownload(blob, filename, statusEl) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.style.display = 'none';
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+
+        try {
+          a.click();
+        } catch (err) {
+          console.warn('Programmatic download blocked:', err);
+        } finally {
+          setTimeout(function () {
+            if (a.parentNode) document.body.removeChild(a);
+          }, 1000);
+        }
+
+        const targetStatus = statusEl || document.querySelector('.tool-panel:not(.hidden) [id$="-status"]');
+        if (targetStatus) {
+          targetStatus.className = 'rounded-xl px-4 py-3 text-sm font-medium border bg-emerald-500/10 border-emerald-500/30 text-emerald-300 flex flex-wrap items-center justify-between gap-2';
+          targetStatus.innerHTML = '';
+
+          const info = document.createElement('span');
+          info.textContent = 'Ready: ' + filename + ' (' + formatBytes(blob.size) + ')';
+
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = filename;
+          link.textContent = 'Manual Download';
+          link.className = 'px-3 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-xs transition-colors';
+
+          targetStatus.appendChild(info);
+          targetStatus.appendChild(link);
+        }
+
+        setTimeout(function () {
+          URL.revokeObjectURL(url);
+        }, 60000);
+      }
+
+      function audioBufferToWavBlob(buffer, startTime, endTime) {
+        const sTime = typeof startTime === 'number' ? startTime : 0;
+        const eTime = typeof endTime === 'number' ? endTime : buffer.duration;
+        const sampleRate = buffer.sampleRate;
+        const numChannels = buffer.numberOfChannels;
+        const startSample = Math.max(0, Math.floor(sTime * sampleRate));
+        const endSample = Math.min(buffer.length, Math.floor(eTime * sampleRate));
+        const frameCount = Math.max(1, endSample - startSample);
+        const bytesPerSample = 2;
+        const blockAlign = numChannels * bytesPerSample;
+        const dataSize = frameCount * blockAlign;
+        const arrayBuffer = new ArrayBuffer(44 + dataSize);
+        const view = new DataView(arrayBuffer);
+
+        function writeString(offset, str) {
+          for (let i = 0; i < str.length; i++) {
+            view.setUint8(offset + i, str.charCodeAt(i));
+          }
+        }
+
+        writeString(0, 'RIFF');
+        view.setUint32(4, 36 + dataSize, true);
+        writeString(8, 'WAVE');
+        writeString(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, numChannels, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * blockAlign, true);
+        view.setUint16(32, blockAlign, true);
+        view.setUint16(34, 16, true);
+        writeString(36, 'data');
+        view.setUint32(40, dataSize, true);
+
+        const channels = [];
+        for (let ch = 0; ch < numChannels; ch++) {
+          channels.push(buffer.getChannelData(ch));
+        }
+
+        let offset = 44;
+        for (let i = 0; i < frameCount; i++) {
+          for (let ch = 0; ch < numChannels; ch++) {
+            let sample = channels[ch][startSample + i] || 0;
+            sample = Math.max(-1, Math.min(1, sample));
+            view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7FFF, true);
+            offset += 2;
+          }
+        }
+
+        return new Blob([arrayBuffer], { type: 'audio/wav' });
+      }
+
+      function setupSingleDropzone(dropzoneId, inputId, onFile) {
+        const dropzone = document.getElementById(dropzoneId);
+        const input = document.getElementById(inputId);
+        if (!dropzone || !input) return;
+
+        dropzone.addEventListener('click', function (e) {
+          if (e.target === input) return;
+          input.click();
+        });
+
+        input.addEventListener('change', function (e) {
+          const file = e.target.files && e.target.files[0];
+          if (file) onFile(file);
+          input.value = '';
+        });
+
+        ['dragenter', 'dragover'].forEach(function (evt) {
+          dropzone.addEventListener(evt, function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            dropzone.classList.add('border-emerald-500', 'bg-oled-hover');
+          });
+        });
+
+        ['dragleave', 'drop'].forEach(function (evt) {
+          dropzone.addEventListener(evt, function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            dropzone.classList.remove('border-emerald-500', 'bg-oled-hover');
+          });
+        });
+
+        dropzone.addEventListener('drop', function (e) {
+          const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (file) onFile(file);
+        });
+      }
+
+      // =======================================================================
+      // INITIALIZATION (SAFE ON DOMContentLoaded OR ALREADY LOADED)
+      // =======================================================================
+      function initStudio() {
+        // ---------------------------------------------------------------------
+        // TAB NAVIGATION & PERSISTENCE
+        // ---------------------------------------------------------------------
+        const tabButtons = document.querySelectorAll('.tab-btn');
+        const toolPanels = document.querySelectorAll('.tool-panel');
+
+        function activateTab(tabName) {
+          const safeTab = VALID_TABS.includes(tabName) ? tabName : 'trim';
+
+          tabButtons.forEach(function (btn) {
+            const isActive = btn.dataset.tab === safeTab;
+            if (isActive) {
+              btn.classList.add('bg-zinc-800/90', 'text-white', 'shadow-sm');
+              btn.classList.remove('text-zinc-400', 'hover:text-zinc-200', 'hover:bg-oled-hover');
+            } else {
+              btn.classList.remove('bg-zinc-800/90', 'text-white', 'shadow-sm');
+              btn.classList.add('text-zinc-400', 'hover:text-zinc-200', 'hover:bg-oled-hover');
+            }
+          });
+
+          toolPanels.forEach(function (panel) {
+            panel.classList.toggle('hidden', panel.id !== 'panel-' + safeTab);
+          });
+
+          try {
+            localStorage.setItem(TAB_STORAGE_KEY, safeTab);
+          } catch (_) {}
+
+          if (window.location.hash !== '#' + safeTab) {
+            try {
+              history.replaceState(null, '', '#' + safeTab);
+            } catch (_) {
+              window.location.hash = safeTab;
+            }
+          }
+
+          if (safeTab === 'trim' && trimState.buffer) {
+            requestAnimationFrame(drawWaveform);
+          }
+        }
+
+        tabButtons.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            activateTab(btn.dataset.tab);
+          });
+        });
+
+        window.addEventListener('hashchange', function () {
+          const hashTab = window.location.hash.replace('#', '');
+          if (VALID_TABS.includes(hashTab)) activateTab(hashTab);
+        });
+
+        // ---------------------------------------------------------------------
+        // TOOL 1: TRIM AUDIO
+        // ---------------------------------------------------------------------
+        const trimState = {
+          buffer: null,
+          file: null,
+          start: 0,
+          end: 0,
+          audioCtx: null,
+          previewUrl: null,
+          dragging: null,
+        };
+
+        const trimCanvas = document.getElementById('trim-waveform');
+        const trimCtx = trimCanvas.getContext('2d');
+        const waveformContainer = document.getElementById('waveform-container');
+        const handleStart = document.getElementById('handle-start');
+        const handleEnd = document.getElementById('handle-end');
+        const trimStartInput = document.getElementById('trim-start-input');
+        const trimEndInput = document.getElementById('trim-end-input');
+        const trimAudioPlayer = document.getElementById('trim-audio-player');
+
+        function getTrimAudioCtx() {
+          if (!trimState.audioCtx) {
+            trimState.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          }
+          return trimState.audioCtx;
+        }
+
+        function invalidateTrimPreview() {
+          if (trimState.previewUrl) {
+            URL.revokeObjectURL(trimState.previewUrl);
+            trimState.previewUrl = null;
+          }
+          document.getElementById('trim-preview-wrap').classList.add('hidden');
+          trimAudioPlayer.removeAttribute('src');
+        }
+
+        function updateTrimUI() {
+          if (!trimState.buffer) return;
+          const dur = trimState.buffer.duration;
+          const startPct = dur > 0 ? (trimState.start / dur) * 100 : 0;
+          const endPct = dur > 0 ? (trimState.end / dur) * 100 : 100;
+
+          handleStart.style.left = startPct + '%';
+          handleEnd.style.left = endPct + '%';
+
+          trimStartInput.value = formatTime(trimState.start);
+          trimEndInput.value = formatTime(trimState.end);
+          document.getElementById('trim-selection-duration').textContent =
+            'Selection: ' + formatTime(Math.max(0, trimState.end - trimState.start));
+
+          drawWaveform();
+        }
+
+        function drawWaveform() {
+          if (!trimState.buffer || !waveformContainer) return;
+          const rect = waveformContainer.getBoundingClientRect();
+          if (rect.width <= 0 || rect.height <= 0) return;
+
+          const dpr = window.devicePixelRatio || 1;
+          trimCanvas.width = Math.floor(rect.width * dpr);
+          trimCanvas.height = Math.floor(rect.height * dpr);
+          trimCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          const w = rect.width;
+          const h = rect.height;
+          trimCtx.clearRect(0, 0, w, h);
+
+          trimCtx.fillStyle = '#0A0A0D';
+          trimCtx.fillRect(0, 0, w, h);
+
+          const data = trimState.buffer.getChannelData(0);
+          const step = Math.ceil(data.length / w);
+          const amp = h / 2;
+          const dur = trimState.buffer.duration;
+          const startX = dur > 0 ? (trimState.start / dur) * w : 0;
+          const endX = dur > 0 ? (trimState.end / dur) * w : w;
+
+          // Highlight selected region
+          trimCtx.fillStyle = 'rgba(16, 185, 129, 0.12)';
+          trimCtx.fillRect(startX, 0, Math.max(0, endX - startX), h);
+
+          for (let i = 0; i < w; i++) {
+            let min = 1.0;
+            let max = -1.0;
+            for (let j = 0; j < step; j++) {
+              const datum = data[(i * step) + j];
+              if (datum === undefined) break;
+              if (datum < min) min = datum;
+              if (datum > max) max = datum;
+            }
+            const inSelection = i >= startX && i <= endX;
+            trimCtx.fillStyle = inSelection ? '#10B981' : '#3F3F46';
+            const yTop = (1 + min) * amp;
+            const barHeight = Math.max(1, (max - min) * amp);
+            trimCtx.fillRect(i, yTop, 1, barHeight);
+          }
+        }
+
+        function setHandleFromClientX(clientX) {
+          if (!trimState.buffer || !trimState.dragging) return;
+          const rect = waveformContainer.getBoundingClientRect();
+          const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+          const t = ratio * trimState.buffer.duration;
+
+          if (trimState.dragging === 'start') {
+            trimState.start = Math.min(t, Math.max(0, trimState.end - 0.05));
+          } else if (trimState.dragging === 'end') {
+            trimState.end = Math.max(t, Math.min(trimState.buffer.duration, trimState.start + 0.05));
+          }
+          invalidateTrimPreview();
+          updateTrimUI();
+        }
+
+        handleStart.addEventListener('pointerdown', function (e) {
+          e.preventDefault();
+          trimState.dragging = 'start';
+        });
+        handleEnd.addEventListener('pointerdown', function (e) {
+          e.preventDefault();
+          trimState.dragging = 'end';
+        });
+        window.addEventListener('pointermove', function (e) {
+          if (trimState.dragging) setHandleFromClientX(e.clientX);
+        });
+        window.addEventListener('pointerup', function () {
+          trimState.dragging = null;
+        });
+        window.addEventListener('resize', function () {
+          if (trimState.buffer && !document.getElementById('panel-trim').classList.contains('hidden')) {
+            drawWaveform();
+          }
+        });
+
+        trimStartInput.addEventListener('change', function () {
+          if (!trimState.buffer) return;
+          const parsed = parseTime(trimStartInput.value);
+          if (!isNaN(parsed)) {
+            trimState.start = Math.max(0, Math.min(parsed, trimState.end - 0.05));
+            invalidateTrimPreview();
+          }
+          updateTrimUI();
+        });
+
+        trimEndInput.addEventListener('change', function () {
+          if (!trimState.buffer) return;
+          const parsed = parseTime(trimEndInput.value);
+          if (!isNaN(parsed)) {
+            trimState.end = Math.min(trimState.buffer.duration, Math.max(parsed, trimState.start + 0.05));
+            invalidateTrimPreview();
+          }
+          updateTrimUI();
+        });
+
+        async function handleTrimFile(file) {
+          showStatus('trim-status', 'Decoding audio locally...', 'info');
+          try {
+            const arrayBuffer = await file.arrayBuffer();
+            const ctx = getTrimAudioCtx();
+            const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
+
+            trimState.file = file;
+            trimState.buffer = audioBuffer;
+            trimState.start = 0;
+            trimState.end = audioBuffer.duration;
+
+            document.getElementById('trim-filename').textContent = file.name;
+            document.getElementById('trim-meta').textContent =
+              formatTime(audioBuffer.duration) + ' • ' + formatBytes(file.size) + ' • ' + audioBuffer.sampleRate + ' Hz';
+            document.getElementById('trim-output-name').value = stripExtension(file.name) + '-trimmed';
+
+            document.getElementById('trim-dropzone').classList.add('hidden');
+            document.getElementById('trim-workspace').classList.remove('hidden');
+            hideStatus('trim-status');
+            invalidateTrimPreview();
+            requestAnimationFrame(updateTrimUI);
+          } catch (err) {
+            console.error(err);
+            showStatus('trim-status', 'Could not decode this audio file. Try MP3, WAV, M4A, or OGG.', 'error');
+          }
+        }
+
+        setupSingleDropzone('trim-dropzone', 'trim-file-input', handleTrimFile);
+
+        document.getElementById('trim-clear-btn').addEventListener('click', function () {
+          trimState.buffer = null;
+          trimState.file = null;
+          invalidateTrimPreview();
+          document.getElementById('trim-workspace').classList.add('hidden');
+          document.getElementById('trim-dropzone').classList.remove('hidden');
+          hideStatus('trim-status');
+        });
+
+        document.getElementById('trim-preview-btn').addEventListener('click', function () {
+          if (!trimState.buffer) return;
+          const blob = audioBufferToWavBlob(trimState.buffer, trimState.start, trimState.end);
+          invalidateTrimPreview();
+          trimState.previewUrl = URL.createObjectURL(blob);
+          trimAudioPlayer.src = trimState.previewUrl;
+          document.getElementById('trim-preview-wrap').classList.remove('hidden');
+          trimAudioPlayer.play().catch(function () {});
+        });
+
+        document.getElementById('trim-export-btn').addEventListener('click', function () {
+          if (!trimState.buffer) return;
+          const blob = audioBufferToWavBlob(trimState.buffer, trimState.start, trimState.end);
+          const baseName = sanitizeFileName(document.getElementById('trim-output-name').value, 'wav', 'trimmed-audio');
+          triggerDownload(blob, baseName + '.wav', document.getElementById('trim-status'));
+        });
+
+        // ---------------------------------------------------------------------
+        // TOOL 2: VIDEO TO AUDIO
+        // ---------------------------------------------------------------------
+        const extractState = {
+          file: null,
+          buffer: null,
+          previewUrl: null,
+          audioCtx: null,
+        };
+
+        function getExtractAudioCtx() {
+          if (!extractState.audioCtx) {
+            extractState.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          }
+          return extractState.audioCtx;
+        }
+
+        async function handleExtractFile(file) {
+          extractState.file = file;
+          document.getElementById('extract-filename').textContent = file.name;
+          document.getElementById('extract-meta').textContent = 'Reading video • ' + formatBytes(file.size);
+          document.getElementById('extract-output-name').value = stripExtension(file.name) + '-audio';
+
+          document.getElementById('extract-dropzone').classList.add('hidden');
+          document.getElementById('extract-workspace').classList.remove('hidden');
+          document.getElementById('extract-progress-wrap').classList.remove('hidden');
+          document.getElementById('extract-result-card').classList.add('hidden');
+          hideStatus('extract-status');
+
+          try {
+            const arrayBuffer = await file.arrayBuffer();
+            const ctx = getExtractAudioCtx();
+            const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
+            extractState.buffer = audioBuffer;
+
+            const wavBlob = audioBufferToWavBlob(audioBuffer);
+            if (extractState.previewUrl) URL.revokeObjectURL(extractState.previewUrl);
+            extractState.previewUrl = URL.createObjectURL(wavBlob);
+
+            document.getElementById('extract-meta').textContent =
+              formatTime(audioBuffer.duration) + ' • ' + formatBytes(file.size) + ' • ' + audioBuffer.sampleRate + ' Hz';
+            document.getElementById('extract-size-info').textContent =
+              'Lossless WAV • ' + formatBytes(wavBlob.size);
+            document.getElementById('extract-audio-player').src = extractState.previewUrl;
+            document.getElementById('extract-start-input').value = formatTime(0);
+            document.getElementById('extract-end-input').value = formatTime(audioBuffer.duration);
+
+            document.getElementById('extract-progress-wrap').classList.add('hidden');
+            document.getElementById('extract-result-card').classList.remove('hidden');
+            showStatus('extract-status', 'Audio extracted successfully!', 'success');
+          } catch (err) {
+            console.error(err);
+            document.getElementById('extract-progress-wrap').classList.add('hidden');
+            showStatus('extract-status', 'Could not decode audio from this video. Make sure it has an audio track and uses a browser-supported codec.', 'error');
+          }
+        }
+
+        setupSingleDropzone('extract-dropzone', 'extract-file-input', handleExtractFile);
+
+        document.getElementById('extract-clear-btn').addEventListener('click', function () {
+          extractState.file = null;
+          extractState.buffer = null;
+          if (extractState.previewUrl) {
+            URL.revokeObjectURL(extractState.previewUrl);
+            extractState.previewUrl = null;
+          }
+          document.getElementById('extract-workspace').classList.add('hidden');
+          document.getElementById('extract-dropzone').classList.remove('hidden');
+          hideStatus('extract-status');
+        });
+
+        document.getElementById('extract-reset-trim').addEventListener('click', function () {
+          if (!extractState.buffer) return;
+          document.getElementById('extract-start-input').value = formatTime(0);
+          document.getElementById('extract-end-input').value = formatTime(extractState.buffer.duration);
+        });
+
+        document.getElementById('extract-download-btn').addEventListener('click', function () {
+          if (!extractState.buffer) return;
+          const dur = extractState.buffer.duration;
+          let start = parseTime(document.getElementById('extract-start-input').value);
+          let end = parseTime(document.getElementById('extract-end-input').value);
+          if (isNaN(start) || start < 0) start = 0;
+          if (isNaN(end) || end > dur || end <= start) end = dur;
+
+          const blob = audioBufferToWavBlob(extractState.buffer, start, end);
+          const baseName = sanitizeFileName(document.getElementById('extract-output-name').value, 'wav', 'extracted-audio');
+          triggerDownload(blob, baseName + '.wav', document.getElementById('extract-status'));
+        });
+
+        // ---------------------------------------------------------------------
+        // TOOL 3: CHANGE VIDEO QUALITY
+        // ---------------------------------------------------------------------
+        const compressState = {
+          file: null,
+          videoUrl: null,
+          outputBlob: null,
+          outputUrl: null,
+          outputExt: 'webm',
+          width: 0,
+          height: 0,
+          duration: 0,
+          recorder: null,
+          cancelled: false,
+          rafId: null,
+        };
+
+        const presetSelect = document.getElementById('compress-preset');
+        const bitrateSlider = document.getElementById('compress-bitrate-slider');
+        const bitrateLabel = document.getElementById('compress-bitrate-label');
+
+        presetSelect.addEventListener('change', function () {
+          const val = presetSelect.value;
+          if (val === 'high') bitrateSlider.value = '4.5';
+          else if (val === 'medium') bitrateSlider.value = '2.2';
+          else if (val === 'low') bitrateSlider.value = '0.9';
+          bitrateLabel.textContent = parseFloat(bitrateSlider.value).toFixed(1) + ' Mbps';
+        });
+
+        bitrateSlider.addEventListener('input', function () {
+          presetSelect.value = 'custom';
+          bitrateLabel.textContent = parseFloat(bitrateSlider.value).toFixed(1) + ' Mbps';
+        });
+
+        function handleCompressFile(file) {
+          if (compressState.videoUrl) URL.revokeObjectURL(compressState.videoUrl);
+          if (compressState.outputUrl) URL.revokeObjectURL(compressState.outputUrl);
+          compressState.file = file;
+          compressState.outputBlob = null;
+          compressState.videoUrl = URL.createObjectURL(file);
+
+          const probe = document.createElement('video');
+          probe.preload = 'metadata';
+          probe.src = compressState.videoUrl;
+          probe.onloadedmetadata = function () {
+            compressState.width = probe.videoWidth || 1280;
+            compressState.height = probe.videoHeight || 720;
+            compressState.duration = probe.duration || 0;
+
+            document.getElementById('compress-filename').textContent = file.name;
+            document.getElementById('compress-meta').textContent =
+              compressState.width + '×' + compressState.height + ' • ' +
+              formatShortTime(compressState.duration) + ' • ' + formatBytes(file.size);
+            document.getElementById('compress-output-name').value = stripExtension(file.name) + '-compressed';
+
+            document.getElementById('compress-dropzone').classList.add('hidden');
+            document.getElementById('compress-workspace').classList.remove('hidden');
+            document.getElementById('compress-result-card').classList.add('hidden');
+            document.getElementById('compress-progress-card').classList.add('hidden');
+            hideStatus('compress-status');
+          };
+          probe.onerror = function () {
+            showStatus('compress-status', 'Could not read video metadata. Try MP4 or WebM.', 'error');
+          };
+        }
+
+        setupSingleDropzone('compress-dropzone', 'compress-file-input', handleCompressFile);
+
+        document.getElementById('compress-clear-btn').addEventListener('click', function () {
+          compressState.cancelled = true;
+          if (compressState.recorder && compressState.recorder.state !== 'inactive') {
+            compressState.recorder.stop();
+          }
+          if (compressState.videoUrl) URL.revokeObjectURL(compressState.videoUrl);
+          if (compressState.outputUrl) URL.revokeObjectURL(compressState.outputUrl);
+          compressState.file = null;
+          compressState.videoUrl = null;
+          compressState.outputUrl = null;
+          compressState.outputBlob = null;
+
+          document.getElementById('compress-workspace').classList.add('hidden');
+          document.getElementById('compress-dropzone').classList.remove('hidden');
+          hideStatus('compress-status');
+        });
+
+        document.getElementById('compress-cancel-btn').addEventListener('click', function () {
+          compressState.cancelled = true;
+          if (compressState.recorder && compressState.recorder.state !== 'inactive') {
+            compressState.recorder.stop();
+          }
+          document.getElementById('compress-progress-card').classList.add('hidden');
+          document.getElementById('compress-start-btn').disabled = false;
+          showStatus('compress-status', 'Encoding cancelled.', 'info');
+        });
+
+        document.getElementById('compress-start-btn').addEventListener('click', async function () {
+          if (!compressState.file || !compressState.videoUrl) return;
+          if (typeof MediaRecorder === 'undefined') {
+            showStatus('compress-status', 'MediaRecorder API is not supported in this browser.', 'error');
+            return;
+          }
+
+          compressState.cancelled = false;
+          document.getElementById('compress-result-card').classList.add('hidden');
+          document.getElementById('compress-progress-card').classList.remove('hidden');
+          document.getElementById('compress-start-btn').disabled = true;
+          hideStatus('compress-status');
+
+          const resChoice = document.getElementById('compress-resolution').value;
+          const fps = parseInt(document.getElementById('compress-fps').value, 10) || 30;
+          const targetMbps = parseFloat(bitrateSlider.value) || 2.2;
+          const videoBitsPerSecond = Math.round(targetMbps * 1000000);
+
+          let outW = compressState.width;
+          let outH = compressState.height;
+          if (resChoice !== 'original') {
+            const targetH = parseInt(resChoice, 10);
+            if (targetH < outH) {
+              const aspect = outW / outH;
+              outH = targetH;
+              outW = Math.round(outH * aspect);
+              if (outW % 2 !== 0) outW += 1;
+            }
+          }
+
+          const video = document.createElement('video');
+          video.src = compressState.videoUrl;
+          video.muted = false;
+          video.playsInline = true;
+          video.crossOrigin = 'anonymous';
+
+          await new Promise(function (resolve, reject) {
+            video.onloadedmetadata = resolve;
+            video.onerror = reject;
+          });
+
+          const canvas = document.createElement('canvas');
+          canvas.width = outW;
+          canvas.height = outH;
+          const ctx = canvas.getContext('2d');
+
+          const stream = canvas.captureStream(fps);
+          let combinedStream = stream;
+          try {
+            const audioTracks = video.captureStream ? video.captureStream().getAudioTracks() : [];
+            if (audioTracks.length > 0) {
+              combinedStream = new MediaStream(stream.getVideoTracks().concat(audioTracks));
+            }
+          } catch (_) {}
+
+          const mimeCandidates = [
+            'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+            'video/mp4',
+            'video/webm;codecs=vp9,opus',
+            'video/webm;codecs=vp8,opus',
+            'video/webm'
+          ];
+          let chosenMime = 'video/webm';
+          for (let i = 0; i < mimeCandidates.length; i++) {
+            if (MediaRecorder.isTypeSupported(mimeCandidates[i])) {
+              chosenMime = mimeCandidates[i];
+              break;
+            }
+          }
+
+          compressState.outputExt = chosenMime.indexOf('mp4') !== -1 ? 'mp4' : 'webm';
+          document.getElementById('compress-output-ext').textContent = '.' + compressState.outputExt;
+
+          const chunks = [];
+          const recorder = new MediaRecorder(combinedStream, {
+            mimeType: chosenMime,
+            videoBitsPerSecond: videoBitsPerSecond,
+          });
+          compressState.recorder = recorder;
+
+          recorder.ondataavailable = function (e) {
+            if (e.data && e.data.size > 0) chunks.push(e.data);
+          };
+
+          const startWall = performance.now();
+          recorder.onstop = function () {
+            if (compressState.rafId) cancelAnimationFrame(compressState.rafId);
+            video.pause();
+            document.getElementById('compress-start-btn').disabled = false;
+
+            if (compressState.cancelled) return;
+
+            const blob = new Blob(chunks, { type: chosenMime });
+            compressState.outputBlob = blob;
+            if (compressState.outputUrl) URL.revokeObjectURL(compressState.outputUrl);
+            compressState.outputUrl = URL.createObjectURL(blob);
+
+            const before = compressState.file.size;
+            const after = blob.size;
+            const pct = before > 0 ? Math.round(((before - after) / before) * 100) : 0;
+
+            document.getElementById('compress-before-size').textContent = formatBytes(before);
+            document.getElementById('compress-after-size').textContent = formatBytes(after);
+            document.getElementById('compress-savings').textContent = (pct >= 0 ? '-' + pct : '+' + Math.abs(pct)) + '%';
+            document.getElementById('compress-mime-badge').textContent = chosenMime.split(';')[0];
+            document.getElementById('compress-preview-video').src = compressState.outputUrl;
+
+            document.getElementById('compress-progress-card').classList.add('hidden');
+            document.getElementById('compress-result-card').classList.remove('hidden');
+            showStatus('compress-status', 'Re-encoding complete!', 'success');
+          };
+
+          function drawFrame() {
+            if (compressState.cancelled || video.ended || video.paused) {
+              if (recorder.state !== 'inactive') recorder.stop();
+              return;
+            }
+            ctx.drawImage(video, 0, 0, outW, outH);
+
+            const pct = compressState.duration > 0 ? Math.min(100, (video.currentTime / compressState.duration) * 100) : 0;
+            const elapsed = (performance.now() - startWall) / 1000;
+            const remaining = pct > 1 ? (elapsed / (pct / 100)) - elapsed : 0;
+
+            document.getElementById('compress-progress-bar').style.width = pct.toFixed(1) + '%';
+            document.getElementById('compress-progress-pct').textContent = Math.round(pct) + '%';
+            document.getElementById('compress-elapsed').textContent = 'Elapsed: ' + formatShortTime(elapsed);
+            document.getElementById('compress-remaining').textContent = 'Remaining: ' + (pct > 1 ? formatShortTime(remaining) : '--:--');
+
+            compressState.rafId = requestAnimationFrame(drawFrame);
+          }
+
+          recorder.start(250);
+          video.play().then(function () {
+            drawFrame();
+          }).catch(function (err) {
+            console.error(err);
+            compressState.cancelled = true;
+            if (recorder.state !== 'inactive') recorder.stop();
+            document.getElementById('compress-progress-card').classList.add('hidden');
+            document.getElementById('compress-start-btn').disabled = false;
+            showStatus('compress-status', 'Playback blocked by browser. Please tap Start Re-Encoding again.', 'error');
+          });
+        });
+
+        document.getElementById('compress-download-btn').addEventListener('click', function () {
+          if (!compressState.outputBlob) return;
+          const ext = compressState.outputExt || 'webm';
+          const baseName = sanitizeFileName(document.getElementById('compress-output-name').value, ext, 'compressed-video');
+          triggerDownload(compressState.outputBlob, baseName + '.' + ext, document.getElementById('compress-status'));
+        });
+
+        // ---------------------------------------------------------------------
+        // TOOL 4: MERGE AUDIO (MULTI-FILE + BLANK SECONDS + CROSSFADE)
+        // ---------------------------------------------------------------------
+        const mergeState = {
+          tracks: [],
+          nextId: 1,
+          previewUrl: null,
+          audioCtx: null,
+        };
+
+        const mergeFileInput = document.getElementById('mergeFileInput');
+        const mergeDropzone = document.getElementById('merge-dropzone');
+        const mergeCrossfadeSlider = document.getElementById('merge-crossfade-slider');
+        const mergeCrossfadeLabel = document.getElementById('merge-crossfade-label');
+        const mergeGapSlider = document.getElementById('merge-gap-slider');
+        const mergeGapLabel = document.getElementById('merge-gap-label');
+        const mergeBlankSecondsInput = document.getElementById('merge-blank-seconds');
+
+        function getMergeAudioCtx() {
+          if (!mergeState.audioCtx) {
+            mergeState.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          }
+          return mergeState.audioCtx;
+        }
+
+        function openMergePicker() {
+          mergeFileInput.click();
+        }
+
+        function getItemDuration(item) {
+          if (item.kind === 'silence') return Math.max(0.5, Number(item.duration) || 1.0);
+          return item.buffer ? item.buffer.duration : 0;
+        }
+
+        function getGapSeconds() {
+          const val = parseFloat(mergeGapSlider.value);
+          if (!isFinite(val) || val < 0) return 0;
+          return Math.min(10, val);
+        }
+
+        function calculateMergedDuration() {
+          const tracks = mergeState.tracks;
+          if (tracks.length === 0) return 0;
+          const requestedFade = parseFloat(mergeCrossfadeSlider.value) || 0;
+          const gap = getGapSeconds();
+          let total = getItemDuration(tracks[0]);
+
+          for (let i = 1; i < tracks.length; i++) {
+            const prev = tracks[i - 1];
+            const curr = tracks[i];
+            const prevDur = getItemDuration(prev);
+            const currDur = getItemDuration(curr);
+            const isAdjacentSilence = prev.kind === 'silence' || curr.kind === 'silence';
+            const effectiveFade = isAdjacentSilence ? 0 : Math.min(requestedFade, prevDur * 0.5, currDur * 0.5);
+            total += gap + currDur - effectiveFade;
+          }
+          return Math.max(0, total);
+        }
+
+        function invalidateMergePreview() {
+          if (mergeState.previewUrl) {
+            URL.revokeObjectURL(mergeState.previewUrl);
+            mergeState.previewUrl = null;
+          }
+          document.getElementById('merge-preview-wrap').classList.add('hidden');
+          document.getElementById('merge-audio-player').removeAttribute('src');
+        }
+
+        function addSilenceBlock(seconds) {
+          const clamped = Math.max(0.5, Math.min(300, Number(seconds) || 1.0));
+          mergeState.tracks.push({
+            id: mergeState.nextId++,
+            kind: 'silence',
+            name: 'Silence / Blank',
+            size: 0,
+            duration: clamped,
+            buffer: null,
+          });
+          invalidateMergePreview();
+          renderMergeTrackList();
+          showStatus('merge-status', 'Inserted ' + clamped.toFixed(1) + 's blank silence into merge queue.', 'info');
+        }
+
+        function moveMergeTrack(index, delta) {
+          const target = index + delta;
+          if (target < 0 || target >= mergeState.tracks.length) return;
+          const temp = mergeState.tracks[index];
+          mergeState.tracks[index] = mergeState.tracks[target];
+          mergeState.tracks[target] = temp;
+          invalidateMergePreview();
+          renderMergeTrackList();
+        }
+
+        function removeMergeTrack(id) {
+          mergeState.tracks = mergeState.tracks.filter(function (t) { return t.id !== id; });
+          invalidateMergePreview();
+          renderMergeTrackList();
+        }
+
+        function renderMergeTrackList() {
+          const list = document.getElementById('merge-track-list');
+          const workspace = document.getElementById('merge-workspace');
+          const dropzone = document.getElementById('merge-dropzone');
+
+          if (mergeState.tracks.length === 0) {
+            workspace.classList.add('hidden');
+            dropzone.classList.remove('hidden');
+            list.innerHTML = '';
+            return;
+          }
+
+          dropzone.classList.add('hidden');
+          workspace.classList.remove('hidden');
+          list.innerHTML = '';
+
+          mergeState.tracks.forEach(function (track, idx) {
+            const isSilence = track.kind === 'silence';
+            const dur = getItemDuration(track);
+
+            const li = document.createElement('li');
+            li.className = isSilence
+              ? 'flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 p-3 rounded-xl bg-zinc-900/90 border border-dashed border-amber-500/40'
+              : 'flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 p-3 rounded-xl bg-oled-surface border border-oled-border';
+
+            const left = document.createElement('div');
+            left.className = 'flex items-center gap-3 min-w-0 flex-1';
+
+            const badge = document.createElement('span');
+            badge.className = 'w-7 h-7 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-400 font-mono text-xs font-semibold flex items-center justify-center shrink-0';
+            badge.textContent = String(idx + 1);
+
+            const info = document.createElement('div');
+            info.className = 'min-w-0 flex-1';
+
+            const titleRow = document.createElement('div');
+            titleRow.className = 'flex items-center gap-2 min-w-0';
+
+            const nameEl = document.createElement('p');
+            nameEl.className = 'text-sm font-medium text-white truncate';
+            nameEl.textContent = track.name;
+            titleRow.appendChild(nameEl);
+
+            if (isSilence) {
+              const pill = document.createElement('span');
+              pill.className = 'px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-mono uppercase shrink-0';
+              pill.textContent = 'Silence';
+              titleRow.appendChild(pill);
+            }
+
+            const metaEl = document.createElement('p');
+            metaEl.className = 'text-[11px] text-zinc-400 font-mono mt-0.5';
+            if (isSilence) {
+              metaEl.textContent = formatTime(dur) + ' • Zero-amplitude gap';
+            } else {
+              metaEl.textContent = formatTime(dur) + ' • ' + formatBytes(track.size) + ' • ' + track.buffer.numberOfChannels + 'ch • ' + track.buffer.sampleRate + ' Hz';
+            }
+
+            info.appendChild(titleRow);
+            info.appendChild(metaEl);
+            left.appendChild(badge);
+            left.appendChild(info);
+
+            const actions = document.createElement('div');
+            actions.className = 'flex items-center gap-1.5 shrink-0 ml-auto';
+
+            if (isSilence) {
+              const secInput = document.createElement('input');
+              secInput.type = 'number';
+              secInput.min = '0.5';
+              secInput.max = '300';
+              secInput.step = '0.5';
+              secInput.value = String(dur);
+              secInput.title = 'Edit blank seconds';
+              secInput.className = 'w-20 px-2 py-1.5 rounded-lg bg-oled-card border border-oled-border focus:border-amber-500 outline-none font-mono text-xs text-amber-300';
+              secInput.addEventListener('change', function () {
+                const nextVal = Math.max(0.5, Math.min(300, parseFloat(secInput.value) || 1.0));
+                track.duration = nextVal;
+                invalidateMergePreview();
+                renderMergeTrackList();
+              });
+              actions.appendChild(secInput);
+            }
+
+            const upBtn = document.createElement('button');
+            upBtn.type = 'button';
+            upBtn.title = 'Move Up';
+            upBtn.disabled = idx === 0;
+            upBtn.className = 'p-2 rounded-lg bg-oled-hover hover:bg-zinc-800 border border-oled-border text-zinc-300 disabled:opacity-30 disabled:pointer-events-none transition-colors';
+            upBtn.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>';
+            upBtn.addEventListener('click', function () { moveMergeTrack(idx, -1); });
+
+            const downBtn = document.createElement('button');
+            downBtn.type = 'button';
+            downBtn.title = 'Move Down';
+            downBtn.disabled = idx === mergeState.tracks.length - 1;
+            downBtn.className = 'p-2 rounded-lg bg-oled-hover hover:bg-zinc-800 border border-oled-border text-zinc-300 disabled:opacity-30 disabled:pointer-events-none transition-colors';
+            downBtn.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>';
+            downBtn.addEventListener('click', function () { moveMergeTrack(idx, 1); });
+
+            const removeBtn = document.createElement('button');
+            removeBtn.type = 'button';
+            removeBtn.title = 'Remove Item';
+            removeBtn.className = 'p-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/25 text-red-300 transition-colors';
+            removeBtn.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>';
+            removeBtn.addEventListener('click', function () { removeMergeTrack(track.id); });
+
+            actions.appendChild(upBtn);
+            actions.appendChild(downBtn);
+            actions.appendChild(removeBtn);
+
+            li.appendChild(left);
+            li.appendChild(actions);
+            list.appendChild(li);
+          });
+
+          const estTotal = calculateMergedDuration();
+          const count = mergeState.tracks.length;
+          document.getElementById('merge-track-summary').textContent =
+            count + ' item' + (count === 1 ? '' : 's') + ' • Est. Total: ' + formatTime(estTotal);
+          document.getElementById('merge-est-duration').textContent = formatTime(estTotal);
+        }
+
+        async function handleMergeFiles(fileList) {
+          const files = Array.from(fileList || []).filter(function (f) { return f && f.size > 0; });
+          if (files.length === 0) return;
+
+          files.sort(function (a, b) {
+            return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+          });
+
+          const totalFiles = files.length;
+          showStatus('merge-status', 'Decoding ' + totalFiles + ' audio file' + (totalFiles > 1 ? 's' : '') + ' locally...', 'info');
+
+          const ctx = getMergeAudioCtx();
+          let added = 0;
+          let failed = 0;
+
+          for (let i = 0; i < files.length; i++) {
+            const file = files[i];
+            try {
+              const arrayBuffer = await file.arrayBuffer();
+              const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
+              mergeState.tracks.push({
+                id: mergeState.nextId++,
+                kind: 'audio',
+                name: file.name,
+                size: file.size,
+                duration: audioBuffer.duration,
+                buffer: audioBuffer,
+              });
+              added++;
+            } catch (err) {
+              console.error('Failed to decode:', file.name, err);
+              failed++;
+            }
+          }
+
+          const nameInput = document.getElementById('merge-output-name');
+          if (!nameInput.value && mergeState.tracks.length > 0) {
+            const firstAudio = mergeState.tracks.find(function (t) { return t.kind === 'audio'; });
+            if (firstAudio) nameInput.value = stripExtension(firstAudio.name) + '-merged';
+          }
+
+          invalidateMergePreview();
+          renderMergeTrackList();
+
+          if (failed > 0) {
+            showStatus('merge-status', 'Added ' + added + ' audio file' + (added === 1 ? '' : 's') + ' (decoded ' + added + '/' + totalFiles + '). ' + failed + ' failed.', 'error');
+          } else {
+            showStatus('merge-status', 'Added ' + added + ' audio file' + (added === 1 ? '' : 's') + ' (decoded ' + added + '/' + totalFiles + ')', 'success');
+          }
+        }
+
+        mergeDropzone.addEventListener('click', function (e) {
+          if (e.target.closest('#merge-choose-btn') || e.target.closest('#merge-dropzone-blank-btn')) return;
+          openMergePicker();
+        });
+
+        document.getElementById('merge-choose-btn').addEventListener('click', function (e) {
+          e.stopPropagation();
+          openMergePicker();
+        });
+
+        document.getElementById('merge-dropzone-blank-btn').addEventListener('click', function (e) {
+          e.stopPropagation();
+          addSilenceBlock(mergeBlankSecondsInput.value);
+        });
+
+        document.getElementById('merge-add-more-btn').addEventListener('click', function (e) {
+          e.stopPropagation();
+          openMergePicker();
+        });
+
+        document.getElementById('merge-add-blank-btn').addEventListener('click', function () {
+          addSilenceBlock(mergeBlankSecondsInput.value);
+        });
+
+        document.querySelectorAll('.merge-blank-preset').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const presetSec = parseFloat(btn.dataset.blankPreset) || 1.0;
+            mergeBlankSecondsInput.value = presetSec.toFixed(1);
+            addSilenceBlock(presetSec);
+          });
+        });
+
+        mergeFileInput.addEventListener('change', async function (e) {
+          const selectedFiles = e.target.files ? Array.from(e.target.files) : [];
+          if (selectedFiles.length > 0) {
+            await handleMergeFiles(selectedFiles);
+          }
+          mergeFileInput.value = '';
+        });
+
+        ['dragenter', 'dragover'].forEach(function (evt) {
+          mergeDropzone.addEventListener(evt, function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            mergeDropzone.classList.add('border-amber-500', 'bg-oled-hover');
+          });
+        });
+
+        ['dragleave', 'drop'].forEach(function (evt) {
+          mergeDropzone.addEventListener(evt, function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            mergeDropzone.classList.remove('border-amber-500', 'bg-oled-hover');
+          });
+        });
+
+        mergeDropzone.addEventListener('drop', function (e) {
+          if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            handleMergeFiles(e.dataTransfer.files);
+          }
+        });
+
+        document.getElementById('merge-clear-btn').addEventListener('click', function () {
+          mergeState.tracks = [];
+          invalidateMergePreview();
+          document.getElementById('merge-output-name').value = '';
+          hideStatus('merge-status');
+          renderMergeTrackList();
+        });
+
+        mergeCrossfadeSlider.addEventListener('input', function () {
+          mergeCrossfadeLabel.textContent = parseFloat(mergeCrossfadeSlider.value).toFixed(1) + ' s';
+          invalidateMergePreview();
+          renderMergeTrackList();
+        });
+
+        mergeGapSlider.addEventListener('input', function () {
+          mergeGapLabel.textContent = parseFloat(mergeGapSlider.value).toFixed(1) + ' s';
+          invalidateMergePreview();
+          renderMergeTrackList();
+        });
+
+        async function renderMergedAudioBuffer() {
+          const tracks = mergeState.tracks;
+          if (tracks.length === 0) throw new Error('No items to merge.');
+
+          let targetSampleRate = 44100;
+          let targetChannels = 1;
+          for (let i = 0; i < tracks.length; i++) {
+            const t = tracks[i];
+            if (t.kind === 'audio' && t.buffer) {
+              targetSampleRate = Math.max(targetSampleRate, t.buffer.sampleRate);
+              targetChannels = Math.max(targetChannels, Math.min(2, t.buffer.numberOfChannels));
+            }
+          }
+
+          const requestedFade = parseFloat(mergeCrossfadeSlider.value) || 0;
+          const gap = getGapSeconds();
+          const placements = [];
+          let cursor = 0;
+
+          for (let i = 0; i < tracks.length; i++) {
+            const item = tracks[i];
+            const dur = getItemDuration(item);
+            let fadeIn = 0;
+
+            if (i > 0) {
+              cursor += gap;
+              const prev = tracks[i - 1];
+              const prevDur = getItemDuration(prev);
+              const isAdjacentSilence = prev.kind === 'silence' || item.kind === 'silence';
+              fadeIn = isAdjacentSilence ? 0 : Math.min(requestedFade, prevDur * 0.5, dur * 0.5);
+              cursor -= fadeIn;
+            }
+
+            placements.push({
+              item: item,
+              start: Math.max(0, cursor),
+              duration: dur,
+              fadeIn: fadeIn,
+              fadeOut: 0,
+            });
+            if (i > 0) placements[i - 1].fadeOut = fadeIn;
+            cursor = Math.max(0, cursor) + dur;
+          }
+
+          const totalFrames = Math.max(1, Math.ceil(cursor * targetSampleRate));
+          const offlineCtx = new OfflineAudioContext(targetChannels, totalFrames, targetSampleRate);
+
+          for (let i = 0; i < placements.length; i++) {
+            const p = placements[i];
+            if (p.item.kind === 'silence') continue;
+
+            const src = offlineCtx.createBufferSource();
+            src.buffer = p.item.buffer;
+
+            const gain = offlineCtx.createGain();
+            gain.gain.setValueAtTime(p.fadeIn > 0 ? 0 : 1, p.start);
+
+            if (p.fadeIn > 0) {
+              const steps = 16;
+              const curveIn = new Float32Array(steps);
+              for (let s = 0; s < steps; s++) curveIn[s] = Math.sin((s / (steps - 1)) * (Math.PI / 2));
+              gain.gain.setValueCurveAtTime(curveIn, p.start, p.fadeIn);
+            }
+
+            if (p.fadeOut > 0) {
+              const fadeOutStart = Math.max(p.start, p.start + p.duration - p.fadeOut);
+              const steps = 16;
+              const curveOut = new Float32Array(steps);
+              for (let s = 0; s < steps; s++) curveOut[s] = Math.cos((s / (steps - 1)) * (Math.PI / 2));
+              gain.gain.setValueCurveAtTime(curveOut, fadeOutStart, p.fadeOut);
+            }
+
+            src.connect(gain);
+            gain.connect(offlineCtx.destination);
+            src.start(p.start);
+          }
+
+          return await offlineCtx.startRendering();
+        }
+
+        document.getElementById('merge-preview-btn').addEventListener('click', async function () {
+          if (mergeState.tracks.length === 0) return;
+          showStatus('merge-status', 'Rendering merged preview...', 'info');
+          try {
+            const mergedBuffer = await renderMergedAudioBuffer();
+            const blob = audioBufferToWavBlob(mergedBuffer);
+            invalidateMergePreview();
+            mergeState.previewUrl = URL.createObjectURL(blob);
+            document.getElementById('merge-audio-player').src = mergeState.previewUrl;
+            document.getElementById('merge-preview-wrap').classList.remove('hidden');
+            showStatus('merge-status', 'Preview ready (' + formatTime(mergedBuffer.duration) + ' • ' + formatBytes(blob.size) + ')', 'success');
+          } catch (err) {
+            console.error(err);
+            showStatus('merge-status', 'Could not render merged audio preview.', 'error');
+          }
+        });
+
+        document.getElementById('merge-export-btn').addEventListener('click', async function () {
+          if (mergeState.tracks.length === 0) return;
+          showStatus('merge-status', 'Merging tracks into seamless WAV...', 'info');
+          try {
+            const mergedBuffer = await renderMergedAudioBuffer();
+            const blob = audioBufferToWavBlob(mergedBuffer);
+            const baseName = sanitizeFileName(document.getElementById('merge-output-name').value, 'wav', 'merged-audio');
+            triggerDownload(blob, baseName + '.wav', document.getElementById('merge-status'));
+          } catch (err) {
+            console.error(err);
+            showStatus('merge-status', 'Failed to merge and export WAV file.', 'error');
+          }
+        });
+
+        // ---------------------------------------------------------------------
+        // RESTORE SAVED TAB ON STARTUP
+        // ---------------------------------------------------------------------
+        const hashTab = window.location.hash.replace('#', '');
+        let savedTab = '';
+        try {
+          savedTab = localStorage.getItem(TAB_STORAGE_KEY) || '';
+        } catch (_) {}
+        const initialTab = VALID_TABS.includes(hashTab)
+          ? hashTab
+          : (VALID_TABS.includes(savedTab) ? savedTab : 'trim');
+        activateTab(initialTab);
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initStudio);
+      } else {
+        initStudio();
+      }
+    })();
+  </script>
+</body>
+</html>
