@@ -27,18 +27,8 @@ jobs:
 
       - name: Assemble Debug APK
         run: |
-          set -e
-          set -o pipefail
-          if [ -f "./gradlew" ]; then
-            chmod +x ./gradlew
-            ./gradlew assembleDebug --no-daemon --console=plain --stacktrace 2>&1 | tee build.log
-          elif command -v gradle >/dev/null 2>&1; then
-            echo "gradlew missing; using system gradle"
-            gradle assembleDebug --no-daemon --console=plain --stacktrace 2>&1 | tee build.log
-          else
-            echo "ERROR: Neither ./gradlew nor gradle was found. Re-upload gradle/wrapper and gradlew to the repo root."
-            exit 1
-          fi
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --no-daemon --console=plain --stacktrace
 
       - name: Upload APK artifact
         if: success()
